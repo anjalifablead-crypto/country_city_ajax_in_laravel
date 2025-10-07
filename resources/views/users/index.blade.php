@@ -56,7 +56,7 @@
         </div>
     </div>
 
-    <!-- ✅ Modal Form -->
+    <!--  Modal Form -->
     <div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg">
             <form id="userForm" enctype="multipart/form-data" class="modal-content needs-validation" novalidate>
@@ -64,7 +64,7 @@
                 <input type="hidden" name="id" id="id">
 
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">Add / Edit User</h5>
+                    <h5 class="modal-title">Add User Details</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
 
@@ -125,17 +125,56 @@
         </div>
     </div>
 
-    <!-- ✅ Script -->
+    <!--  Script -->
     <script>
         $(document).ready(function() {
 
 
-            // ✅ Load countries
+            let table = $('#userTable').DataTable({
+                ajax: "/users/fetch", // route to fetch users
+                columns: [{
+                        data: 'id'
+                    },
+                    {
+                        data: 'uname'
+                    },
+                    {
+                        data: 'email'
+                    },
+                    {
+                        data: 'country.name',
+                        defaultContent: '-'
+                    },
+                    {
+                        data: 'city.name',
+                        defaultContent: '-'
+                    },
+                    {
+                        data: 'gender'
+                    },
+                    {
+                        data: 'image',
+                        render: function(data) {
+                            return data ? `<img src="/uploads/${data}" width="50" class="rounded">` : '';
+                        }
+                    },
+                    {
+                        data: null,
+                        render: function(row) {
+                            return `
+                                <button class="btn btn-sm btn-info editBtn" data-id="${row.id}"><i class="fa fa-edit"></i></button>
+                                <button class="btn btn-sm btn-danger deleteBtn" data-id="${row.id}"><i class="fa fa-trash"></i></button>
+                            `;
+                        }
+                    }
+                ]
+            });
+            //  Load countries
             $.get('/countries', function(data) {
                 $('#country_id').append(data.map(c => `<option value="${c.id}">${c.name}</option>`));
             });
 
-            // ✅ Load cities dynamically
+            //  Load cities dynamically
             $('#country_id').on('change', function() {
                 let country_id = $(this).val();
                 $('#city_id').html('<option value="">Select City</option>');
@@ -146,7 +185,7 @@
                 }
             });
 
-            // ✅ Open Modal for Add
+            //  Open Modal for Add
             $('#addUserBtn').click(function() {
                 $('#userForm')[0].reset();
                 $('#id').val('');
@@ -154,7 +193,7 @@
                 $('#userModal').modal('show');
             });
 
-            // ✅ Image preview
+            //Image preview
             $('#photo').on('change', function(e) {
                 const file = e.target.files[0];
                 if (file) {
@@ -164,11 +203,12 @@
                 }
             });
 
-            // ✅ Submit form via AJAX
+            //Submit form via AJAX
             $('#userForm').submit(function(e) {
                 e.preventDefault();
 
                 let formData = new FormData(this);
+                $('.text-danger').remove();
                 $.ajax({
                     url: "/users/store",
                     type: 'POST',
@@ -182,33 +222,49 @@
                         setTimeout(() => $('#message').addClass('d-none'), 3000);
                     },
                     error: function(xhr) {
-                        alert('Something went wrong!');
+                        if (xhr.status === 422) {
+                            // Validation errors
+                            let errors = xhr.responseJSON.errors;
+                            $.each(errors, function(key, value) {
+                                let input = $(`[name="${key}"]`);
+                                input.addClass('is-invalid');
+                                input.after(`<div class="text-danger">${value[0]}</div>`);
+                            });
+                            $('#userForm').on('input change', 'input, select, textarea', function() {
+                                $(this).removeClass('is-invalid');
+                                $(this).next('.text-danger').remove();
+                            });
+
+                        } else {
+                            alert('Something went wrong!');
+                        }
                     }
                 });
             });
 
-            // ✅ Edit user
+            //Edit user
             $(document).on('click', '.editBtn', function() {
                 let id = $(this).data('id');
-                $.get(`/users/${id}`, function(res) {
+                $.get(`/users/edit/${id}`, function(res) {
                     $('#id').val(res.id);
                     $('#uname').val(res.uname);
                     $('#email').val(res.email);
                     $('#address').val(res.address);
                     $('#gender').val(res.gender);
-                    $('#country_id').val(res.country_id).trigger('change');
-                    setTimeout(() => $('#city_id').val(res.city_id), 300);
-                    if (res.photo) $('#preview').attr('src', '/storage/' + res.photo).removeClass('d-none');
+                    $('#country_id').val(res.country).trigger('change');
+                    // setTimeout(() => $('#city_id').val(res.city), 300);
+                    $('#city_id').val(res.city).trigger('change');
+                    if (res.image) $('#preview').attr('src', '/uploads/' + res.image).removeClass('d-none');
                     $('#userModal').modal('show');
                 });
             });
 
-            // ✅ Delete user
+            //Delete user
             $(document).on('click', '.deleteBtn', function() {
                 if (!confirm('Are you sure to delete this record?')) return;
                 let id = $(this).data('id');
                 $.ajax({
-                    url: `/users/${id}`,
+                    url: `/users/delete/${id}`,
                     type: 'DELETE',
                     data: {
                         _token: $('meta[name="csrf-token"]').attr('content')

@@ -24,17 +24,16 @@ class User extends Authenticatable
         'city',
         'country',
         'gender',
-        'photo'
+        'image'
     ];
-
     public function country()
     {
-        return $this->belongsTo(Countries::class);
+        return $this->belongsTo(Countries::class, 'country');
     }
 
     public function city()
     {
-        return $this->belongsTo(Cities::class);
+        return $this->belongsTo(Cities::class, 'city');
     }
 
     /**

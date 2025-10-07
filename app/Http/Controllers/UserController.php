@@ -19,6 +19,7 @@ class UserController extends Controller
     public function fetch()
     {
         $users = User::with('country', 'city')->latest()->get();
+        
         return response()->json(['data' => $users]);
     }
 
@@ -50,19 +51,11 @@ class UserController extends Controller
         ]);
 
         $data = $validated;
-
-        // image upload
-        // if ($request->hasFile('image')) {
-        //     $fileName = time() . '.' . $request->image->extension();
-        //     $request->image->move(public_path('uploads'), $fileName);
-        //     $data['image'] = $fileName;
-        // }
-
+        $imageName = null;
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('uploads', 'public');
-            $validated['image'] = $path; // store in DB
-        } else {
-            $validated['image'] = null; // or default placeholder image
+            $imageName = time() . '.' . $request->image->extension();
+            $request->image->move(public_path('uploads'), $imageName);
+            $data['image'] = $imageName;
         }
 
         // Reuse same function for insert or update
@@ -87,6 +80,7 @@ class UserController extends Controller
     public function edit($id)
     {
         $user = User::findOrFail($id);
+        // dd($user);
         return response()->json($user);
     }
 }

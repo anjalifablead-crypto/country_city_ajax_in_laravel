@@ -16,8 +16,8 @@ return new class extends Migration
             $table->string('uname');
             $table->string('email');
             $table->string('address');
-            $table->string('city');
-            $table->string('country');
+            $table->foreignId('country')->constrained('countries')->onDelete('cascade');
+            $table->foreignId('city')->constrained('cities')->onDelete('cascade');
             $table->string('gender');
             $table->text('image');
             $table->timestamps();
